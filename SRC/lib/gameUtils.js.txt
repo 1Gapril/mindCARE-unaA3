@@ -1,0 +1,75 @@
+import { base44 } from "@/api/base44Client";
+
+export const LEVEL_THRESHOLDS = [
+  { level: 1, xp: 0, title: "Iniciante" },
+  { level: 2, xp: 100, title: "Explorador" },
+  { level: 3, xp: 250, title: "Praticante" },
+  { level: 4, xp: 450, title: "Consciente" },
+  { level: 5, xp: 700, title: "Equilibrado" },
+  { level: 6, xp: 1000, title: "Resiliente" },
+  { level: 7, xp: 1500, title: "Guardião" },
+  { level: 8, xp: 2200, title: "Sábio" },
+  { level: 9, xp: 3200, title: "Mestre" },
+  { level: 10, xp: 5000, title: "Iluminado" },
+  { level: 11, xp: 7500, title: "Mentor" },
+  { level: 12, xp: 10000, title: "Guardião da Mente" },
+  { level: 13, xp: 13000, title: "Estrategista" },
+  { level: 14, xp: 16500, title: "Visionário" },
+  { level: 15, xp: 20000, title: "Arquiteto do Bem-Estar" },
+  { level: 16, xp: 24000, title: "Filósofo" },
+  { level: 17, xp: 28500, title: "Alquimista Emocional" },
+  { level: 18, xp: 33500, title: "Navegador Interior" },
+  { level: 19, xp: 39000, title: "Sentinel" },
+  { level: 20, xp: 45000, title: "Lendário" },
+  { level: 25, xp: 75000, title: "Ascendente" },
+  { level: 30, xp: 110000, title: "Transcendente" },
+  { level: 35, xp: 155000, title: "Sábio Ancestral" },
+  { level: 40, xp: 210000, title: "Mestre do Equilíbrio" },
+  { level: 45, xp: 280000, title: "Guardião Supremo" },
+  { level: 50, xp: 350000, title: "Mestre do Bem-Estar" },
+];
+
+export function getLevelFromXP(xp) {
+  let current = LEVEL_THRESHOLDS[0];
+  let next = LEVEL_THRESHOLDS[1];
+  for (let i = LEVEL_THRESHOLDS.length - 1; i >= 0; i--) {
+    if (xp >= LEVEL_THRESHOLDS[i].xp) {
+      current = LEVEL_THRESHOLDS[i];
+      next = LEVEL_THRESHOLDS[i + 1] || null;
+      break;
+    }
+  }
+  const progress = next ? Math.round(((xp - current.xp) / (next.xp - current.xp)) * 100) : 100;
+  return { level: current.level, title: current.title, progress, nextXP: next?.xp || null };
+}
+
+/**
+ * Ensure a UserProfile exists for the user, creating one if needed.
+ * Returns the profile record. Call this before any XP operation.
+ */
+export async function ensureUserProfile(userId, defaults = {}) {
+  const existing = await base44.entities.UserProfile.filter({ created_by_id: userId });
+  if (existing.length > 0) return existing[0];
+  return await base44.entities.UserProfile.create({
+    xp: 0, level: 1, streak: 0,
+    level_title: "Iniciante",
+    avatar: defaults.avatar || "🦊",
+    public_ranking: true,
+    privacy_show_xp: true,
+    privacy_show_streak: true,
+    privacy_allow_messages: true,
+    privacy_allow_friend_requests: true,
+    ...defaults,
+  });
+}
+
+export const MOOD_CONFIG = {
+  // Positive
+  happy:      { label: "Feliz",       emoji: "😄", color: "text-green-500",   bg: "bg-green-100",   hex: "#22c55e", group: "positive" },
+  excited:    { label: "Animado",     emoji: "🤩", color: "text-yellow-500",  bg: "bg-yellow-100",  hex: "#eab308", group: "positive" },
+  calm:       { label: "Calmo",       emoji: "😌", color: "text-teal-500",    bg: "bg-teal-100",    hex: "#14b8a6", group: "positive" },
+  motivated:  { label: "Motivado",    emoji: "🔥", color: "text-emerald-500", bg: "bg-emerald-100", hex: "#10b981", group: "positive" },
+  grateful:   { label: "Grato",       emoji: "🙏", color: "text-amber-500",   bg: "bg-amber-100",   hex: "#f59e0b", group: "positive" },
+  // Neutral
+  neutral:    { label: "Neutro",      emoji: "😐", color: "text-slate-500",   bg: "bg-slate-100",   hex: "#94a3b8", group: "neutral" },
+ 

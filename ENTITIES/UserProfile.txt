@@ -1,0 +1,72 @@
+{
+  "name": "UserProfile",
+  "type": "object",
+  "properties": {
+    "avatar": {
+      "type": "string",
+      "description": "Avatar emoji or URL"
+    },
+    "level": {
+      "type": "number",
+      "default": 1,
+      "description": "Current level"
+    },
+    "xp": {
+      "type": "number",
+      "default": 0,
+      "description": "Total XP"
+    },
+    "streak": {
+      "type": "number",
+      "default": 0,
+      "description": "Consecutive days streak"
+    },
+    "last_checkin_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Last check-in date"
+    },
+    "goal": {
+      "type": "string",
+      "enum": [
+        "anxiety",
+        "focus",
+        "wellbeing",
+        "sleep",
+        "self_esteem"
+      ],
+      "description": "User's main goal"
+    },
+    "checkin_frequency": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekdays",
+        "custom"
+      ],
+      "default": "daily",
+      "description": "Desired check-in frequency"
+    },
+    "notifications_enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether notifications are enabled"
+    },
+    "onboarding_completed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether onboarding is done"
+    },
+    "public_ranking": {
+      "type": "boolean",
+      "default": true,
+      "description": "Show in public ranking"
+    },
+    "level_title": {
+      "type": "string",
+      "default": "Iniciante",
+      "description": "Current level title"
+    }
+  },
+  "required": []
+}

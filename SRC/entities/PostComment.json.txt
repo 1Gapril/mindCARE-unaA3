@@ -1,0 +1,23 @@
+{
+  "name": "PostComment",
+  "type": "object",
+  "properties": {
+    "post_id": {
+      "type": "string",
+      "description": "ID of the parent post"
+    },
+    "content": {
+      "type": "string",
+      "description": "Comment text"
+    },
+    "author_name": {
+      "type": "string",
+      "description": "Comment author display name"
+    },
+    "author_avatar": {
+      "type": "string",
+      "description": "Author avatar emoji"
+    }
+  },
+  "required": ["post_id", "content"]
+}

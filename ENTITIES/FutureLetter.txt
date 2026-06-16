@@ -1,0 +1,24 @@
+{
+  "name": "FutureLetter",
+  "type": "object",
+  "properties": {
+    "message": {
+      "type": "string",
+      "description": "The letter content"
+    },
+    "deliver_at": {
+      "type": "string",
+      "format": "date",
+      "description": "Date to deliver the letter"
+    },
+    "is_read": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the letter has been read"
+    }
+  },
+  "required": [
+    "message",
+    "deliver_at"
+  ]
+}

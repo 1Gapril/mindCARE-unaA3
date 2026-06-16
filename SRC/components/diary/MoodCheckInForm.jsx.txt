@@ -1,0 +1,206 @@
+import { useState } from "react";
+import { MOOD_CONFIG } from "@/lib/gameUtils";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { X, Zap, ArrowRight, ArrowLeft, Check } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+
+const TAGS = ["trabalho", "estudo", "família", "sono", "exercício", "amigos", "saúde", "alimentação", "natureza", "criatividade", "lazer", "meditação"];
+
+const INTENSITY_LABELS = {
+  1: "Quase nada", 2: "Muito leve", 3: "Leve", 4: "Moderado baixo", 5: "Moderado",
+  6: "Considerável", 7: "Forte", 8: "Muito forte", 9: "Intenso", 10: "Extremo"
+};
+
+export default function MoodCheckInForm({ onSave, onClose, loading }) {
+  const [step, setStep] = useState(1);
+  const [mood, setMood] = useState("");
+  const [intensity, setIntensity] = useState(5);
+  const [secondaryEmotions, setSecondaryEmotions] = useState([]);
+  const [influence, setInfluence] = useState("");
+  const [note, setNote] = useState("");
+  const [reflection, setReflection] = useState("");
+  const [tags, setTags] = useState([]);
+
+  const toggleTag = (t) => setTags((p) => p.includes(t) ? p.filter((x) => x !== t) : [...p, t]);
+  const toggleSecondary = (k) => {
+    setSecondaryEmotions((p) =>
+      p.includes(k) ? p.filter((x) => x !== k) : p.length < 3 ? [...p, k] : p
+    );
+  };
+
+  const handleSave = () => {
+    onSave({ mood, intensity, secondary_emotions: secondaryEmotions, influence, note, reflection, tags });
+  };
+
+  const canAdvance = () => {
+    if (step === 1) return !!mood;
+    if (step === 2) return true;
+    if (step === 3) return true;
+    if (step === 4) return true;
+    return true;
+  };
+
+  const totalSteps = 6;
+  const selectedCfg = MOOD_CONFIG[mood];
+
+  return (
+    <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
+      className="p-5 rounded-3xl bg-card border border-border space-y-5">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="font-bold text-base">Check-in Emocional</p>
+          <p className="text-xs text-muted-foreground">Etapa {step} de {totalSteps}</p>
+        </div>
+        <button onClick={onClose}><X className="w-4 h-4 text-muted-foreground" /></button>
+      </div>
+
+      {/* Progress bar */}
+      <div className="flex gap-1.5">
+        {Array.from({ length: totalSteps }, (_, i) => (
+          <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i < step ? "bg-primary" : "bg-muted"}`} />
+        ))}
+      </div>
+
+      <AnimatePresence mode="wait">
+        {/* STEP 1: Primary emotion */}
+        {step === 1 && (
+          <motion.div key="s1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+            <Label className="text-sm mb-3 block">Como você está se sentindo hoje?</Label>
+            <div className="grid grid-cols-4 gap-2">
+              {Object.entries(MOOD_CONFIG).map(([key, cfg]) => (
+                <button key={key} onClick={() => setMood(key)}
+                  className={`flex flex-col items-center gap-1 p-3 rounded-2xl border-2 transition-all ${mood === key ? "border-primary bg-primary/5 scale-105 shadow-sm" : "border-border hover:bg-muted"}`}>
+                  <span className="text-2xl">{cfg.emoji}</span>
+                  <span className="text-xs text-muted-foreground leading-tight text-center">{cfg.label}</span>
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {/* STEP 2: Intensity */}
+        {step === 2 && (
+          <motion.div key="s2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+            <Label className="text-sm mb-3 block">
+              Qual a intensidade dessa emoção?{" "}
+              <span className="font-bold" style={{ color: selectedCfg?.hex }}>{intensity}/10 — {INTENSITY_LABELS[intensity]}</span>
+            </Label>
+            <div className="space-y-3">
+              <div className="flex gap-1.5">
+                {Array.from({ length: 10 }, (_, i) => (
+                  <button key={i} onClick={() => setIntensity(i + 1)}
+                    className={`flex-1 h-10 rounded-xl border-2 transition-all ${i + 1 === intensity ? "border-primary scale-110 shadow-sm" : "border-border hover:border-primary/40"}`}
+                    style={i + 1 === intensity ? { backgroundColor: (selectedCfg?.hex || "#8b5cf6") + "30" } : {}}>
+                    <span className="text-xs font-bold">{i + 1}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>1 — Quase nada</span><span>10 — Extremo</span>
+              </div>
+              {selectedCfg && (
+                <div className="flex items-center gap-3 p-3 rounded-2xl bg-muted/50">
+                  <span className="text-3xl">{selectedCfg.emoji}</span>
+                  <div>
+                    <p className="font-medium text-sm">{selectedCfg.label} {intensity}/10</p>
+                    <p className="text-xs text-muted-foreground">{INTENSITY_LABELS[intensity]}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+
+        {/* STEP 3: Secondary emotions */}
+        {step === 3 && (
+          <motion.div key="s3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+            <Label className="text-sm mb-3 block">Também está sentindo algo mais? (até 3)</Label>
+            <p className="text-xs text-muted-foreground mb-3">
+              {secondaryEmotions.length === 0 ? "Toque nas emoções abaixo para adicioná-las" :
+                `${secondaryEmotions.length} de 3 selecionada${secondaryEmotions.length > 1 ? "s" : ""}`}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(MOOD_CONFIG).filter(([k]) => k !== mood).map(([key, cfg]) => {
+                const sel = secondaryEmotions.includes(key);
+                const disabled = !sel && secondaryEmotions.length >= 3;
+                return (
+                  <button key={key} onClick={() => toggleSecondary(key)} disabled={disabled}
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-xs border transition-all ${sel ? "bg-violet-100 border-violet-400 text-violet-800" : disabled ? "opacity-30 cursor-not-allowed" : "border-border hover:border-violet-300"}`}>
+                    <span>{cfg.emoji}</span> {cfg.label}
+                  </button>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+
+        {/* STEP 4: Cause */}
+        {step === 4 && (
+          <motion.div key="s4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+            <Label className="text-sm mb-2 block">💭 O que fez você se sentir assim hoje?</Label>
+            <p className="text-xs text-muted-foreground mb-3">Identificar a causa ajuda no autoconhecimento</p>
+            <Textarea value={influence} onChange={(e) => setInfluence(e.target.value)}
+              placeholder="Ex: Tive uma conversa difícil no trabalho... ou: Recebi uma notícia boa de um amigo..."
+              className="rounded-xl resize-none text-sm" rows={4} autoFocus />
+          </motion.div>
+        )}
+
+        {/* STEP 5: Current state */}
+        {step === 5 && (
+          <motion.div key="s5" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+            <Label className="text-sm mb-2 block">🧠 O que você está sentindo neste momento?</Label>
+            <p className="text-xs text-muted-foreground mb-3">Descreva livremente como está seu estado mental agora</p>
+            <Textarea value={note} onChange={(e) => setNote(e.target.value)}
+              placeholder="Ex: Estou feliz mas um pouco ansioso com o dia de amanhã. No geral me sinto bem."
+              className="rounded-xl resize-none text-sm" rows={4} autoFocus />
+          </motion.div>
+        )}
+
+        {/* STEP 6: Reflection + Tags */}
+        {step === 6 && (
+          <motion.div key="s6" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4">
+            <div>
+              <Label className="text-sm mb-2 block">📔 Algo mais que gostaria de lembrar sobre hoje?</Label>
+              <Textarea value={reflection} onChange={(e) => setReflection(e.target.value)}
+                placeholder="Um pensamento, um momento marcante, uma reflexão..."
+                className="rounded-xl resize-none text-sm" rows={3} />
+            </div>
+            <div>
+              <Label className="text-sm mb-2 block">🏷️ Tags do dia</Label>
+              <div className="flex flex-wrap gap-2">
+                {TAGS.map((t) => (
+                  <button key={t} onClick={() => toggleTag(t)}
+                    className={`px-3 py-1.5 rounded-full text-xs border transition-all ${tags.includes(t) ? "bg-teal-100 border-teal-400 text-teal-800" : "border-border hover:border-teal-300"}`}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Navigation buttons */}
+      <div className="flex gap-2 pt-2">
+        {step > 1 && (
+          <Button variant="outline" onClick={() => setStep(step - 1)} className="rounded-xl gap-1.5">
+            <ArrowLeft className="w-4 h-4" /> Voltar
+          </Button>
+        )}
+        {step < totalSteps ? (
+          <Button onClick={() => setStep(step + 1)} disabled={!canAdvance()} className="rounded-xl gap-1.5 ml-auto">
+            Próximo <ArrowRight className="w-4 h-4" />
+          </Button>
+        ) : (
+          <Button onClick={handleSave} disabled={!mood || loading} className="rounded-xl gap-2 ml-auto bg-gradient-to-r from-violet-500 to-teal-500 hover:from-violet-600 hover:to-teal-600">
+            <Check className="w-4 h-4" />
+            {loading ? "Salvando…" : "Salvar check-in +30 XP"}
+          </Button>
+        )}
+      </div>
+    </motion.div>
+  );
+}

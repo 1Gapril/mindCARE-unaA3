@@ -1,0 +1,158 @@
+import { useMemo } from "react";
+import { MOOD_CONFIG, normalizeMood, isPositiveMood } from "@/lib/gameUtils";
+import { format, subDays, parseISO, getDay } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { Lightbulb, TrendingUp, TrendingDown, Flame, Calendar, Activity } from "lucide-react";
+import { motion } from "framer-motion";
+
+const DAYS_PT = ["domingos", "segundas", "terças", "quartas", "quintas", "sextas", "sábados"];
+
+export default function InsightCards({ entries = [], missionProgress = [] }) {
+  const insights = useMemo(() => {
+    if (entries.length < 3) return [];
+    const result = [];
+
+    const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date));
+    const now = new Date();
+
+    // Helper: get intensity for an entry (use actual saved value, never default)
+    const getInt = (e) => e.intensity ?? 5;
+
+    // 1. Intensity trend last 30 days vs previous 30
+    const last30 = sorted.filter((e) => {
+      const d = parseISO(e.date);
+      return d >= subDays(now, 30) && d <= now;
+    });
+    const prev30 = sorted.filter((e) => {
+      const d = parseISO(e.date);
+      return d >= subDays(now, 60) && d < subDays(now, 30);
+    });
+    if (last30.length >= 5 && prev30.length >= 5) {
+      const avgLast = last30.reduce((s, e) => s + getInt(e), 0) / last30.length;
+      const avgPrev = prev30.reduce((s, e) => s + getInt(e), 0) / prev30.length;
+      const diff = Math.round(((avgLast - avgPrev) / avgPrev) * 100);
+      if (Math.abs(diff) >= 5) {
+        result.push({
+          icon: diff > 0 ? TrendingUp : TrendingDown,
+          color: diff > 0 ? "text-green-600 bg-green-50 border-green-200" : "text-rose-600 bg-rose-50 border-rose-200",
+          text: diff > 0
+            ? `Sua intensidade emocional positiva aumentou ${diff}% nos últimos 30 dias. Continue assim! 🌟`
+            : `Sua intensidade emocional caiu ${Math.abs(diff)}% nos últimos 30 dias. Cuide-se com carinho. 💜`,
+        });
+      }
+    }
+
+    // 2. Best and worst day of week (by intensity)
+    const byDow = {};
+    sorted.forEach((e) => {
+      const dow = getDay(parseISO(e.date));
+      if (!byDow[dow]) byDow[dow] = [];
+      byDow[dow].push(getInt(e));
+    });
+    const dowAvg = Object.entries(byDow)
+      .filter(([, v]) => v.length >= 2)
+      .map(([k, v]) => ({ dow: +k, avg: v.reduce((a, b) => a + b, 0) / v.length }));
+    if (dowAvg.length >= 3) {
+      const best = dowAvg.reduce((a, b) => a.avg > b.avg ? a : b);
+      const worst = dowAvg.reduce((a, b) => a.avg < b.avg ? a : b);
+      result.push({
+        icon: Calendar, color: "text-teal-600 bg-teal-50 border-teal-200",
+        text: `Você costuma se sentir melhor nas ${DAYS_PT[best.dow]} 🙌`
+      });
+      if (worst.dow !== best.dow) {
+        result.push({
+          icon: Calendar, color: "text-amber-600 bg-amber-50 border-amber-200",
+          text: `As ${DAYS_PT[worst.dow]} tendem a ser mais desafiadoras para você. Que tal um cuidado extra? 💛`
+        });
+      }
+    }
+
+    // 3. Positive streak (consecutive days with positive-mood entries)
+    let posStreak = 0;
+    for (const e of sorted) {
+      if (isPositiveMood(e.mood)) posStreak++;
+      else break;
+    }
+    if (posStreak >= 3) {
+      result.push({
+        icon: Flame, color: "text-orange-600 bg-orange-50 border-orange-200",
+        text: `Você registrou emoções positivas por ${posStreak} dias consecutivos! Incrível! 🔥`
+      });
+    }
+
+    // 4. Tag correlation with higher intensity
+    const tagInts = {};
+    sorted.forEach((e) => {
+      (e.tags || []).forEach((t) => {
+        if (!tagInts[t]) tagInts[t] = [];
+        tagInts[t].push(getInt(e));
+      });
+    });
+    const tagEntries = Object.entries(tagInts).filter(([, v]) => v.length >= 3);
+    if (tagEntries.length > 0) {
+      const best = tagEntries.reduce((a, b) => {
+        const avgA = a[1].reduce((x, y) => x + y, 0) / a[1].length;
+        const avgB = b[1].reduce((x, y) => x + y, 0) / b[1].length;
+        return avgA > avgB ? a : b;
+      });
+      const avgBest = best[1].reduce((x, y) => x + y, 0) / best[1].length;
+      if (avgBest >= 7) {
+        result.push({
+          icon: Lightbulb, color: "text-violet-600 bg-violet-50 border-violet-200",
+          text: `Você tende a se sentir melhor nos dias com "${best[0]}". Continue priorizando isso! ✨`
+        });
+      }
+    }
+
+    // 5. Missions + intensity correlation
+    const daysWithMissions = new Set(missionProgress.filter((p) => p.completed).map((p) => p.completion_date));
+    const withMissions = sorted.filter((e) => daysWithMissions.has(e.date));
+    const withoutMissions = sorted.filter((e) => !daysWithMissions.has(e.date));
+    if (withMissions.length >= 3 && withoutMissions.length >= 3) {
+      const avgWith = withMissions.reduce((s, e) => s + getInt(e), 0) / withMissions.length;
+      const avgWithout = withoutMissions.reduce((s, e) => s + getInt(e), 0) / withoutMissions.length;
+      if (avgWith > avgWithout + 0.5) {
+        result.push({
+          icon: Activity, color: "text-green-600 bg-green-50 border-green-200",
+          text: `Nos dias em que você completa missões, sua intensidade emocional é notavelmente maior! 🎯`
+        });
+      }
+    }
+
+    // 6. Anxiety/stress trend
+    const NEGATIVE = ["anxious", "stressed", "overwhelmed", "worried"];
+    const recentNeg = last30.filter((e) => NEGATIVE.includes(normalizeMood(e.mood)));
+    const prevNeg = prev30.filter((e) => NEGATIVE.includes(normalizeMood(e.mood)));
+    if (recentNeg.length > 0 && prevNeg.length > 0) {
+      const change = Math.round(((recentNeg.length - prevNeg.length) / prevNeg.length) * 100);
+      if (change <= -20) {
+        result.push({
+          icon: TrendingDown, color: "text-green-600 bg-green-50 border-green-200",
+          text: `Seus registros de ansiedade/estresse diminuíram ${Math.abs(change)}% no último mês. Excelente progresso! 💪`
+        });
+      }
+    }
+
+    return result.slice(0, 4);
+  }, [entries, missionProgress]);
+
+  if (insights.length === 0) return null;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <Lightbulb className="w-4 h-4 text-violet-500" />
+        <h2 className="font-bold text-base">Insights Inteligentes</h2>
+      </div>
+      <div className="grid gap-3">
+        {insights.map((ins, i) => (
+          <motion.div key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.1 }}
+            className={`flex items-start gap-3 p-4 rounded-2xl border ${ins.color}`}>
+            <ins.icon className="w-4 h-4 mt-0.5 shrink-0" />
+            <p className="text-sm leading-relaxed">{ins.text}</p>
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  );
+}

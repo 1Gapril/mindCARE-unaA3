@@ -1,0 +1,27 @@
+{
+  "name": "ChatMessage",
+  "type": "object",
+  "properties": {
+    "conversation_id": {
+      "type": "string",
+      "description": "Conversation identifier (sorted pair of user IDs: userA_userB)"
+    },
+    "recipient_id": {
+      "type": "string",
+      "description": "ID of the message recipient"
+    },
+    "content": {
+      "type": "string",
+      "description": "Message text"
+    },
+    "image_url": {
+      "type": "string",
+      "description": "Optional image attachment"
+    },
+    "reply_to_id": {
+      "type": "string",
+      "description": "ID of the message being replied to"
+    }
+  },
+  "required": ["conversation_id", "recipient_id", "content"]
+}

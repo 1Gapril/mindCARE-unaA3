@@ -1,0 +1,38 @@
+{
+  "name": "Achievement",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Achievement name"
+    },
+    "description": {
+      "type": "string",
+      "description": "Achievement description"
+    },
+    "icon": {
+      "type": "string",
+      "description": "Emoji icon"
+    },
+    "requirement_type": {
+      "type": "string",
+      "enum": [
+        "checkin_count",
+        "streak",
+        "xp_total",
+        "mission_count",
+        "reflection_count",
+        "first_action"
+      ],
+      "description": "What triggers this achievement"
+    },
+    "requirement_value": {
+      "type": "number",
+      "description": "Value needed to unlock"
+    }
+  },
+  "required": [
+    "name",
+    "icon"
+  ]
+}

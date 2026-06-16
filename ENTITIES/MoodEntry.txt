@@ -1,0 +1,41 @@
+{
+  "name": "MoodEntry",
+  "type": "object",
+  "properties": {
+    "mood": {
+      "type": "string",
+      "enum": [
+        "great",
+        "good",
+        "okay",
+        "bad",
+        "terrible"
+      ],
+      "description": "Mood level"
+    },
+    "intensity": {
+      "type": "number",
+      "description": "Intensity from 1 to 5"
+    },
+    "note": {
+      "type": "string",
+      "description": "Text description of the day"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Tags like work, study, family, sleep, exercise"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date of entry"
+    }
+  },
+  "required": [
+    "mood",
+    "date"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "PostReport",
+  "type": "object",
+  "properties": {
+    "post_id": {
+      "type": "string",
+      "description": "ID of the reported post"
+    },
+    "reason": {
+      "type": "string",
+      "enum": ["inappropriate", "spam", "violence", "adult", "other"],
+      "description": "Report reason"
+    }
+  },
+  "required": ["post_id", "reason"]
+}

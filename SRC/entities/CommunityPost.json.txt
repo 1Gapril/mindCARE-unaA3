@@ -1,0 +1,50 @@
+{
+  "name": "CommunityPost",
+  "type": "object",
+  "properties": {
+    "content": {
+      "type": "string",
+      "description": "Post content"
+    },
+    "author_name": {
+      "type": "string",
+      "description": "Author display name"
+    },
+    "author_avatar": {
+      "type": "string",
+      "description": "Author avatar emoji"
+    },
+    "author_level": {
+      "type": "number",
+      "description": "Author level at time of posting"
+    },
+    "image_url": {
+      "type": "string",
+      "description": "Optional image attached to post"
+    },
+    "likes": {
+      "type": "number",
+      "default": 0,
+      "description": "Like count"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "gratitude",
+        "motivation",
+        "reflection",
+        "tip",
+        "celebration",
+        "mental_health",
+        "habits",
+        "anxiety",
+        "depression",
+        "studies",
+        "work",
+        "exercise"
+      ],
+      "description": "Post category"
+    }
+  },
+  "required": ["content"]
+}

@@ -1,0 +1,76 @@
+import { useMemo } from "react";
+import { format, parseISO, subDays, startOfWeek, eachWeekOfInterval } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+
+export default function XPChart({ entries = [], missionProgress = [] }) {
+  const now = new Date();
+
+  // Weekly XP from diary entries (use stored xp_earned) + missions (use actual mission counts)
+  const weeklyData = useMemo(() => {
+    const weeks = [];
+    for (let i = 7; i >= 0; i--) {
+      const weekStart = startOfWeek(subDays(now, i * 7), { weekStartsOn: 0 });
+      const weekEnd = new Date(weekStart); weekEnd.setDate(weekEnd.getDate() + 6);
+      const label = format(weekStart, "dd/MM", { locale: ptBR });
+      const diaryXP = entries.filter((e) => {
+        const d = parseISO(e.date);
+        return d >= weekStart && d <= weekEnd;
+      }).reduce((s, e) => s + (e.xp_earned || 30), 0);
+      const missionXP = missionProgress.filter((p) => {
+        if (!p.completion_date || !p.completed) return false;
+        const d = parseISO(p.completion_date);
+        return d >= weekStart && d <= weekEnd;
+      }).length * 20;
+      weeks.push({ week: label, xp: diaryXP + missionXP, diário: diaryXP, missões: missionXP });
+    }
+    return weeks;
+  }, [entries, missionProgress]);
+
+  // Compare last 2 months
+  const thisMonth = entries.filter((e) => parseISO(e.date) >= subDays(now, 30)).reduce((s, e) => s + (e.xp_earned || 30), 0) +
+    missionProgress.filter((p) => p.completed && parseISO(p.completion_date) >= subDays(now, 30)).length * 20;
+  const prevMonth = entries.filter((e) => {
+    const d = parseISO(e.date); return d >= subDays(now, 60) && d < subDays(now, 30);
+  }).reduce((s, e) => s + (e.xp_earned || 30), 0) + missionProgress.filter((p) => {
+    if (!p.completed || !p.completion_date) return false;
+    const d = parseISO(p.completion_date); return d >= subDays(now, 60) && d < subDays(now, 30);
+  }).length * 20;
+
+  const diff = prevMonth > 0 ? Math.round(((thisMonth - prevMonth) / prevMonth) * 100) : null;
+
+  return (
+    <div className="space-y-5">
+      {/* Comparison callout */}
+      {diff !== null && (
+        <div className={`p-4 rounded-2xl border ${diff >= 0 ? "bg-green-50 border-green-200 text-green-800" : "bg-rose-50 border-rose-200 text-rose-800"}`}>
+          <p className="text-sm font-medium">
+            {diff >= 0
+              ? `🎉 Você ganhou ${diff}% mais XP este mês do que no anterior!`
+              : `📉 Você ganhou ${Math.abs(diff)}% menos XP este mês. Que tal intensificar um pouco?`}
+          </p>
+          <p className="text-xs opacity-70 mt-0.5">Este mês: {thisMonth} XP · Mês anterior: {prevMonth} XP</p>
+        </div>
+      )}
+
+      {/* Weekly stacked bar */}
+      <div className="p-5 rounded-3xl bg-card border border-border">
+        <p className="font-semibold text-sm mb-4">XP por Semana</p>
+        <ResponsiveContainer width="100%" height={160}>
+          <BarChart data={weeklyData}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+            <XAxis dataKey="week" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
+            <YAxis hide />
+            <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12 }} />
+            <Bar dataKey="diário" name="Diário" stackId="a" fill="#8b5cf6" radius={[0, 0, 0, 0]} />
+            <Bar dataKey="missões" name="Missões" stackId="a" fill="#14b8a6" radius={[6, 6, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+        <div className="flex gap-4 justify-center mt-2">
+          <div className="flex items-center gap-1 text-xs text-muted-foreground"><span className="w-3 h-3 rounded bg-violet-500 inline-block" /> Diário</div>
+          <div className="flex items-center gap-1 text-xs text-muted-foreground"><span className="w-3 h-3 rounded bg-teal-500 inline-block" /> Missões</div>
+        </div>
+      </div>
+    </div>
+  );
+}

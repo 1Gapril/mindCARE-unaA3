@@ -1,0 +1,17 @@
+{
+  "name": "FriendRequest",
+  "type": "object",
+  "properties": {
+    "to_user_id": {
+      "type": "string",
+      "description": "ID of the user receiving the request"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "accepted", "rejected", "blocked"],
+      "default": "pending",
+      "description": "Request status"
+    }
+  },
+  "required": ["to_user_id"]
+}

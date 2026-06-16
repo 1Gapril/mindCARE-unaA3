@@ -1,0 +1,18 @@
+{
+  "name": "UserAchievement",
+  "type": "object",
+  "properties": {
+    "achievement_id": {
+      "type": "string",
+      "description": "Reference to achievement"
+    },
+    "unlocked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it was unlocked"
+    }
+  },
+  "required": [
+    "achievement_id"
+  ]
+}

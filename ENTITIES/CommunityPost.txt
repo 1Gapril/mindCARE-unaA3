@@ -1,0 +1,46 @@
+{
+  "name": "CommunityPost",
+  "type": "object",
+  "properties": {
+    "content": {
+      "type": "string",
+      "description": "Post content"
+    },
+    "author_name": {
+      "type": "string",
+      "description": "Author display name"
+    },
+    "reactions": {
+      "type": "object",
+      "properties": {
+        "heart": {
+          "type": "number",
+          "default": 0
+        },
+        "star": {
+          "type": "number",
+          "default": 0
+        },
+        "clap": {
+          "type": "number",
+          "default": 0
+        }
+      },
+      "description": "Reaction counts"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "gratitude",
+        "motivation",
+        "reflection",
+        "tip",
+        "celebration"
+      ],
+      "description": "Post category"
+    }
+  },
+  "required": [
+    "content"
+  ]
+}

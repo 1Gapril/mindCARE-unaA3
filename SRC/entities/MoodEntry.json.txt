@@ -1,0 +1,48 @@
+{
+  "name": "MoodEntry",
+  "type": "object",
+  "properties": {
+    "mood": {
+      "type": "string",
+      "enum": ["happy","excited","calm","motivated","grateful","neutral","tired","worried","stressed","anxious","overwhelmed","sad","frustrated","angry"],
+      "description": "Emoção principal"
+    },
+    "intensity": {
+      "type": "number",
+      "description": "Intensidade escolhida manualmente pelo usuário — escala de 1 a 10"
+    },
+    "secondary_emotions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Emoções secundárias (até 3) — chaves do MOOD_CONFIG"
+    },
+    "influence": {
+      "type": "string",
+      "description": "O que fez você se sentir assim hoje?"
+    },
+    "note": {
+      "type": "string",
+      "description": "O que você está sentindo neste momento?"
+    },
+    "reflection": {
+      "type": "string",
+      "description": "Algo mais que gostaria de lembrar sobre hoje?"
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Tags do dia: trabalho, estudo, família, sono, exercício, amigos, saúde, etc."
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data do registro"
+    },
+    "xp_earned": {
+      "type": "number",
+      "default": 30,
+      "description": "XP ganho neste registro"
+    }
+  },
+  "required": ["mood", "date"]
+}

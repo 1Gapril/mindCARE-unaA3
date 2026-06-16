@@ -1,0 +1,154 @@
+import { useMemo, useState } from "react";
+import { MOOD_CONFIG, normalizeMood } from "@/lib/gameUtils";
+import { format, parseISO, subDays, startOfWeek, startOfMonth } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import {
+  AreaChart, Area, LineChart, Line, ComposedChart, BarChart, Bar,
+  RadarChart, Radar, PolarGrid, PolarAngleAxis,
+  XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend
+} from "recharts";
+
+const PERIOD_OPTIONS = [
+  { label: "7 dias", value: 7 },
+  { label: "30 dias", value: 30 },
+  { label: "90 dias", value: 90 },
+];
+
+export default function MoodChart({ entries = [] }) {
+  const [period, setPeriod] = useState(30);
+  const [selectedMood, setSelectedMood] = useState(null);
+
+  const now = new Date();
+  const filtered = entries.filter((e) => parseISO(e.date) >= subDays(now, period));
+
+  // Line chart data (uses actual saved intensity, not derived value)
+  const lineData = [...filtered].sort((a, b) => a.date.localeCompare(b.date)).map((e) => ({
+    date: format(parseISO(e.date), "dd/MM"),
+    valor: e.intensity ?? MOOD_CONFIG[normalizeMood(e.mood)]?.value ?? 5,
+    mood: normalizeMood(e.mood),
+    fill: MOOD_CONFIG[normalizeMood(e.mood)]?.hex || "#94a3b8",
+  }));
+
+  // Mood distribution + avg intensity per emotion
+  const moodGroups = {};
+  filtered.forEach((e) => {
+    const m = normalizeMood(e.mood);
+    if (!moodGroups[m]) moodGroups[m] = [];
+    moodGroups[m].push(e.intensity ?? MOOD_CONFIG[m]?.value ?? 5);
+  });
+  const barData = Object.entries(MOOD_CONFIG)
+    .map(([k, v]) => {
+      const arr = moodGroups[k] || [];
+      const avgInt = arr.length ? +(arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1) : 0;
+      return { name: v.label, count: arr.length, avgIntensity: avgInt, emoji: v.emoji, fill: v.hex, key: k };
+    })
+    .filter((d) => d.count > 0);
+
+  // Radar by day of week
+  const radarData = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((day, idx) => {
+    const dayEntries = filtered.filter((e) => new Date(e.date).getDay() === idx);
+    const avg = dayEntries.length ? dayEntries.reduce((s, e) => s + (e.intensity || MOOD_CONFIG[normalizeMood(e.mood)]?.value || 5), 0) / dayEntries.length : 0;
+    return { day, avg: +avg.toFixed(1) };
+  });
+
+  // Selected mood detail
+  const selectedDetail = selectedMood ? filtered.filter((e) => normalizeMood(e.mood) === selectedMood) : [];
+  const selectedAvgIntensity = selectedDetail.length
+    ? (selectedDetail.reduce((s, e) => s + (e.intensity || 5), 0) / selectedDetail.length).toFixed(1) : 0;
+
+  const CustomDot = ({ cx, cy, payload }) => (
+    <text x={cx} y={cy + 4} textAnchor="middle" fontSize={14}>{MOOD_CONFIG[payload.mood]?.emoji}</text>
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* Period selector */}
+      <div className="flex gap-2">
+        {PERIOD_OPTIONS.map((p) => (
+          <button key={p.value} onClick={() => setPeriod(p.value)}
+            className={`px-4 py-1.5 rounded-xl text-sm font-medium border transition-all ${period === p.value ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Mood timeline */}
+      <div className="p-5 rounded-3xl bg-card border border-border">
+        <p className="font-semibold text-sm mb-4">Evolução do Humor</p>
+        {lineData.length > 1 ? (
+          <ResponsiveContainer width="100%" height={160}>
+            <AreaChart data={lineData}>
+              <defs>
+                <linearGradient id="moodGrad2" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+              <XAxis dataKey="date" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
+              <YAxis hide domain={[0, 11]} />
+              <Tooltip formatter={(v, n, p) => [MOOD_CONFIG[p.payload.mood]?.label || v, "Humor"]}
+                contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12 }} />
+              <Area type="monotone" dataKey="valor" stroke="#8b5cf6" fill="url(#moodGrad2)" strokeWidth={2} dot={<CustomDot />} />
+            </AreaChart>
+          </ResponsiveContainer>
+        ) : (
+          <p className="text-center text-muted-foreground text-sm py-8">Registre mais dias para ver a evolução</p>
+        )}
+      </div>
+
+      {/* Mood distribution + avg intensity */}
+      <div className="p-5 rounded-3xl bg-card border border-border">
+        <p className="font-semibold text-sm mb-1">Distribuição e Intensidade Média por Emoção</p>
+        <p className="text-xs text-muted-foreground mb-4">Clique para ver detalhes · barra = dias, linha = intensidade média</p>
+        {barData.length > 0 ? (
+          <ResponsiveContainer width="100%" height={150}>
+            <ComposedChart data={barData} onClick={(d) => d?.activePayload && setSelectedMood(
+              selectedMood === d.activePayload[0].payload.key ? null : d.activePayload[0].payload.key
+            )}>
+              <XAxis dataKey="name" tick={{ fontSize: 9 }} tickLine={false} axisLine={false} />
+              <YAxis yAxisId="left" hide />
+              <YAxis yAxisId="right" orientation="right" domain={[0, 10]} hide />
+              <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 11 }}
+                formatter={(v, name) => [name === "avgIntensity" ? v + "/10" : v + " dias", name === "avgIntensity" ? "Intensidade média" : "Registros"]} />
+              <Bar yAxisId="left" dataKey="count" radius={[6, 6, 0, 0]}>
+                {barData.map((entry, i) => (
+                  <rect key={i} fill={entry.fill} />
+                ))}
+              </Bar>
+              <Line yAxisId="right" type="monotone" dataKey="avgIntensity" stroke="#8b5cf6" strokeWidth={2} dot={{ r: 4, fill: "#8b5cf6" }} />
+            </ComposedChart>
+          </ResponsiveContainer>
+        ) : (
+          <p className="text-center text-muted-foreground text-sm py-6">Sem registros no período</p>
+        )}
+        {selectedMood && (
+          <div className="mt-3 p-3 rounded-2xl bg-muted/50 border border-border">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-xl">{MOOD_CONFIG[selectedMood]?.emoji}</span>
+              <p className="font-semibold text-sm">{MOOD_CONFIG[selectedMood]?.label}</p>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center text-xs">
+              <div className="bg-card rounded-xl p-2 border border-border"><p className="font-bold">{selectedDetail.length}</p><p className="text-muted-foreground">dias</p></div>
+              <div className="bg-card rounded-xl p-2 border border-border"><p className="font-bold">{selectedAvgIntensity}/10</p><p className="text-muted-foreground">intensidade média</p></div>
+              <div className="bg-card rounded-xl p-2 border border-border"><p className="font-bold">{Math.round((selectedDetail.length / Math.max(filtered.length, 1)) * 100)}%</p><p className="text-muted-foreground">do período</p></div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Radar by day of week */}
+      <div className="p-5 rounded-3xl bg-card border border-border">
+        <p className="font-semibold text-sm mb-4">Humor Médio por Dia da Semana</p>
+        <ResponsiveContainer width="100%" height={200}>
+          <RadarChart data={radarData}>
+            <PolarGrid stroke="#e2e8f0" />
+            <PolarAngleAxis dataKey="day" tick={{ fontSize: 11 }} />
+            <Radar name="Humor" dataKey="avg" stroke="#8b5cf6" fill="#8b5cf6" fillOpacity={0.25} strokeWidth={2} />
+            <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12 }} formatter={(v) => [v, "Humor médio"]} />
+          </RadarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,23 @@
+{
+  "name": "MissionProgress",
+  "type": "object",
+  "properties": {
+    "mission_id": {
+      "type": "string",
+      "description": "Reference to mission"
+    },
+    "completed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether mission is completed"
+    },
+    "completion_date": {
+      "type": "string",
+      "format": "date",
+      "description": "When the mission was completed"
+    }
+  },
+  "required": [
+    "mission_id"
+  ]
+}

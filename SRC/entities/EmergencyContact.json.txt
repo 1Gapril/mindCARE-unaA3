@@ -1,0 +1,20 @@
+{
+  "name": "EmergencyContact",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nome do contato"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Telefone do contato"
+    },
+    "relationship": {
+      "type": "string",
+      "enum": ["emergency_primary", "emergency_secondary", "family", "friend", "professional"],
+      "description": "Tipo de relacionamento"
+    }
+  },
+  "required": ["name", "phone", "relationship"]
+}

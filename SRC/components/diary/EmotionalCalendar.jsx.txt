@@ -1,0 +1,193 @@
+import { useState } from "react";
+import { MOOD_CONFIG, normalizeMood, getMoodColor } from "@/lib/gameUtils";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay, addMonths, subMonths } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { ChevronLeft, ChevronRight, X, Zap } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+
+const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+export default function EmotionalCalendar({ entries = [], missionProgress = [] }) {
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [selected, setSelected] = useState(null);
+
+  const monthStart = startOfMonth(currentMonth);
+  const monthEnd = endOfMonth(currentMonth);
+  const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
+  const startOffset = getDay(monthStart);
+
+  const getEntry = (day) => {
+    const ds = format(day, "yyyy-MM-dd");
+    return entries.find((e) => e.date === ds);
+  };
+
+  const getMissions = (day) => {
+    const ds = format(day, "yyyy-MM-dd");
+    return missionProgress.filter((p) => p.completion_date === ds && p.completed).length;
+  };
+
+  const selectedEntry = selected ? getEntry(selected) : null;
+  const selectedMissions = selected ? getMissions(selected) : 0;
+
+  return (
+    <div className="p-5 rounded-3xl bg-card border border-border space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h2 className="font-bold text-base capitalize">{format(currentMonth, "MMMM yyyy", { locale: ptBR })}</h2>
+        <div className="flex gap-2">
+          <button onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
+            className="w-8 h-8 rounded-xl border border-border flex items-center justify-center hover:bg-muted transition-colors">
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button onClick={() => setCurrentMonth(new Date())}
+            className="px-3 h-8 rounded-xl border border-border text-xs font-medium hover:bg-muted transition-colors">
+            Hoje
+          </button>
+          <button onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
+            className="w-8 h-8 rounded-xl border border-border flex items-center justify-center hover:bg-muted transition-colors">
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Weekday labels */}
+      <div className="grid grid-cols-7 gap-1">
+        {WEEKDAYS.map((d) => (
+          <div key={d} className="text-center text-xs text-muted-foreground font-medium py-1">{d}</div>
+        ))}
+      </div>
+
+      {/* Days grid */}
+      <div className="grid grid-cols-7 gap-1">
+        {Array.from({ length: startOffset }).map((_, i) => <div key={`empty-${i}`} />)}
+        {days.map((day) => {
+          const entry = getEntry(day);
+          const isToday = isSameDay(day, new Date());
+          const isSelected = selected && isSameDay(day, selected);
+          const moodKey = entry ? normalizeMood(entry.mood) : null;
+          const mood = moodKey ? MOOD_CONFIG[moodKey] : null;
+          const intensity = entry?.intensity || 5;
+
+          return (
+            <button key={day.toISOString()} onClick={() => setSelected(isSelected ? null : day)}
+              className={`relative aspect-square rounded-xl flex flex-col items-center justify-center text-xs transition-all hover:scale-105 ${isSelected ? "ring-2 ring-primary ring-offset-1" : ""} ${isToday ? "font-bold" : ""}`}
+              style={mood ? { backgroundColor: getMoodColor(moodKey, intensity) } : {}}>
+              <span className={isToday ? "text-primary font-bold" : "text-foreground"}>{format(day, "d")}</span>
+              {mood && <span className="text-xs leading-none mt-0.5">{mood.emoji}</span>}
+              {getMissions(day) > 0 && (
+                <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-teal-500" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Legend */}
+      <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 border-t border-border text-xs text-muted-foreground">
+        <span>😄 Feliz/Calmo</span><span className="text-slate-400">·</span>
+        <span>😐 Neutro</span><span className="text-slate-400">·</span>
+        <span>😢 Triste/Ansioso</span>
+        <span className="ml-auto flex items-center gap-1">
+          <span className="w-2 h-2 rounded-full bg-teal-500 inline-block" /> missões
+        </span>
+      </div>
+
+      {/* Day detail modal */}
+      <AnimatePresence>
+        {selected && (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
+            className="p-4 rounded-2xl bg-muted/50 border border-border space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="font-semibold text-sm">{format(selected, "EEEE, dd 'de' MMMM", { locale: ptBR })}</p>
+              <button onClick={() => setSelected(null)}><X className="w-4 h-4 text-muted-foreground" /></button>
+            </div>
+            {selectedEntry ? (
+              <div className="space-y-3">
+                {(() => {
+                  const m = MOOD_CONFIG[normalizeMood(selectedEntry.mood)];
+                  return (
+                    <div>
+                      <div className="flex items-center gap-3 mb-2">
+                        <span className="text-3xl">{m?.emoji}</span>
+                        <div>
+                          <p className="font-medium text-sm">{m?.label}</p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <div className="flex gap-0.5">
+                              {Array.from({ length: 10 }, (_, i) => (
+                                <div key={i} className={`h-1.5 w-2 rounded-full`}
+                                  style={i < (selectedEntry.intensity || 5) ? { backgroundColor: m?.hex || "#94a3b8" } : { backgroundColor: "#e2e8f0" }} />
+                              ))}
+                            </div>
+                            <span className="text-xs text-muted-foreground">{selectedEntry.intensity || "—"}/10</span>
+                          </div>
+                        </div>
+                        {selectedEntry.xp_earned && (
+                          <div className="ml-auto flex items-center gap-1 text-xs text-violet-600 bg-violet-50 px-2 py-1 rounded-lg">
+                            <Zap className="w-3 h-3" />+{selectedEntry.xp_earned} XP
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Secondary emotions */}
+                      {selectedEntry.secondary_emotions?.length > 0 && (
+                        <div className="flex gap-1.5 flex-wrap mb-2">
+                          {selectedEntry.secondary_emotions.map((k) => {
+                            const sc = MOOD_CONFIG[normalizeMood(k)];
+                            return sc ? (
+                              <span key={k} className="flex items-center gap-1 text-xs bg-violet-50 text-violet-700 px-2 py-0.5 rounded-full border border-violet-200">
+                                {sc.emoji} {sc.label}
+                              </span>
+                            ) : null;
+                          })}
+                        </div>
+                      )}
+
+                      {selectedMissions > 0 && (
+                        <div className="flex items-center gap-1 text-xs text-teal-600 bg-teal-50 px-2 py-1 rounded-lg w-fit">
+                          ✓ {selectedMissions} missão{selectedMissions > 1 ? "ões" : ""} concluída{selectedMissions > 1 ? "s" : ""}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* Cause */}
+                {selectedEntry.influence && (
+                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-100">
+                    <p className="text-xs font-semibold text-amber-700 mb-0.5">💭 Por que se sentiu assim</p>
+                    <p className="text-xs text-amber-800 leading-relaxed">{selectedEntry.influence}</p>
+                  </div>
+                )}
+
+                {/* Current state */}
+                {selectedEntry.note && (
+                  <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-100">
+                    <p className="text-xs font-semibold text-blue-700 mb-0.5">🧠 Estado mental no momento</p>
+                    <p className="text-xs text-blue-800 leading-relaxed">{selectedEntry.note}</p>
+                  </div>
+                )}
+
+                {/* Reflection */}
+                {selectedEntry.reflection && (
+                  <div className="p-2.5 rounded-xl bg-violet-50 border border-violet-100">
+                    <p className="text-xs font-semibold text-violet-700 mb-0.5">📔 Reflexão do dia</p>
+                    <p className="text-xs text-violet-800 leading-relaxed">{selectedEntry.reflection}</p>
+                  </div>
+                )}
+
+                {/* Tags */}
+                {selectedEntry.tags?.length > 0 && (
+                  <div className="flex gap-1 flex-wrap">
+                    {selectedEntry.tags.map((t) => <span key={t} className="text-xs bg-muted px-2 py-0.5 rounded-full">{t}</span>)}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground text-center py-3">Sem registro neste dia</p>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

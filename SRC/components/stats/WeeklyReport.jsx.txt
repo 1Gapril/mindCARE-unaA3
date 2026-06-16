@@ -1,0 +1,113 @@
+import { useState } from "react";
+import { MOOD_CONFIG, normalizeMood } from "@/lib/gameUtils";
+import { format, subDays, parseISO, getDay } from "date-fns";
+import { FileText, TrendingUp, TrendingDown, Minus } from "lucide-react";
+
+const DAYS_PT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+function PeriodReport({ entries, missionProgress, period }) {
+  const now = new Date();
+  const current = entries.filter((e) => parseISO(e.date) >= subDays(now, period));
+  const previous = entries.filter((e) => {
+    const d = parseISO(e.date);
+    return d >= subDays(now, period * 2) && d < subDays(now, period);
+  });
+
+  const avgMood = current.length
+    ? current.reduce((s, e) => s + (e.intensity || MOOD_CONFIG[normalizeMood(e.mood)]?.value || 5), 0) / current.length
+    : 0;
+  const prevAvg = previous.length
+    ? previous.reduce((s, e) => s + (e.intensity || MOOD_CONFIG[normalizeMood(e.mood)]?.value || 5), 0) / previous.length
+    : 0;
+  const trendPct = prevAvg > 0 ? Math.round(((avgMood - prevAvg) / prevAvg) * 100) : null;
+
+  const moodFreq = {};
+  current.forEach((e) => { const m = normalizeMood(e.mood); moodFreq[m] = (moodFreq[m] || 0) + 1; });
+  const dominantMood = Object.entries(moodFreq).sort((a, b) => b[1] - a[1])[0]?.[0];
+
+  const byDow = {};
+  current.forEach((e) => {
+    const dow = getDay(parseISO(e.date));
+    if (!byDow[dow]) byDow[dow] = [];
+    byDow[dow].push(e.intensity || MOOD_CONFIG[normalizeMood(e.mood)]?.value || 5);
+  });
+  const dowEntries = Object.entries(byDow).map(([d, v]) => ({ dow: +d, avg: v.reduce((a, b) => a + b, 0) / v.length }));
+  const bestDay = [...dowEntries].sort((a, b) => b.avg - a.avg)[0];
+  const worstDay = [...dowEntries].sort((a, b) => a.avg - b.avg)[0];
+
+  const completedMissions = missionProgress.filter(
+    (p) => p.completed && p.completion_date && parseISO(p.completion_date) >= subDays(now, period)
+  ).length;
+  const xpEarned = current.reduce((s, e) => s + (e.xp_earned || 30), 0) + completedMissions * 20;
+
+  if (current.length === 0) return (
+    <p className="text-sm text-muted-foreground text-center py-4">Sem dados suficientes para este período</p>
+  );
+
+  const TrendIcon = trendPct === null ? Minus : trendPct > 0 ? TrendingUp : TrendingDown;
+  const trendColor = trendPct === null ? "text-slate-500" : trendPct > 0 ? "text-green-600" : "text-rose-600";
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        <div className="p-4 rounded-2xl bg-violet-50 border border-violet-200 text-center">
+          <p className="font-black text-2xl text-violet-700">{avgMood.toFixed(1)}</p>
+          <p className="text-xs text-violet-600">Humor médio</p>
+          {trendPct !== null && (
+            <div className={`flex items-center justify-center gap-1 text-xs mt-1 ${trendColor}`}>
+              <TrendIcon className="w-3 h-3" />{Math.abs(trendPct)}% vs anterior
+            </div>
+          )}
+        </div>
+        <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 text-center">
+          <p className="font-black text-2xl text-teal-700">{xpEarned}</p>
+          <p className="text-xs text-teal-600">XP ganho</p>
+        </div>
+        <div className="p-4 rounded-2xl bg-card border border-border text-center">
+          <p className="text-2xl">{MOOD_CONFIG[dominantMood]?.emoji || "❓"}</p>
+          <p className="font-semibold text-xs">{MOOD_CONFIG[dominantMood]?.label || "—"}</p>
+          <p className="text-xs text-muted-foreground">Emoção predominante</p>
+        </div>
+        <div className="p-4 rounded-2xl bg-card border border-border text-center">
+          <p className="font-black text-2xl">{completedMissions}</p>
+          <p className="text-xs text-muted-foreground">Missões concluídas</p>
+        </div>
+      </div>
+      {bestDay && worstDay && bestDay.dow !== worstDay.dow && (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="p-3 rounded-2xl bg-green-50 border border-green-200 text-center">
+            <p className="text-xs text-green-700 font-medium">Melhor dia</p>
+            <p className="font-bold text-green-800">{DAYS_PT[bestDay.dow]}</p>
+          </div>
+          <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-center">
+            <p className="text-xs text-rose-700 font-medium">Dia mais difícil</p>
+            <p className="font-bold text-rose-800">{DAYS_PT[worstDay.dow]}</p>
+          </div>
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground text-center">{current.length} registros</p>
+    </div>
+  );
+}
+
+export default function WeeklyReport({ entries, missionProgress }) {
+  const [tab, setTab] = useState("weekly");
+
+  return (
+    <div className="p-5 rounded-3xl bg-card border border-border space-y-4">
+      <div className="flex items-center gap-3">
+        <FileText className="w-5 h-5 text-violet-500" />
+        <h2 className="font-bold text-base">Relatório Pessoal</h2>
+      </div>
+      <div className="flex gap-2">
+        {[{ key: "weekly", label: "7 dias" }, { key: "monthly", label: "30 dias" }].map((t) => (
+          <button key={t.key} onClick={() => setTab(t.key)}
+            className={`px-4 py-1.5 rounded-xl text-sm font-medium border transition-all ${tab === t.key ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <PeriodReport entries={entries} missionProgress={missionProgress} period={tab === "weekly" ? 7 : 30} />
+    </div>
+  );
+}

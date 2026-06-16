@@ -1,0 +1,110 @@
+import { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Wind, Heart, Anchor, Headphones, Sparkles, ChevronRight, X, Play, Pause } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+const TOOLS = [
+  { id: "breathing", emoji: "🌬️", icon: Wind, title: "Respiração Guiada", desc: "Técnica 4-4-4 para acalmar o sistema nervoso", color: "bg-sky-50 border-sky-200 text-sky-800" },
+  { id: "relax", emoji: "🧘", icon: Heart, title: "Relaxamento Rápido", desc: "Relaxe cada parte do corpo em 2 minutos", color: "bg-green-50 border-green-200 text-green-800" },
+  { id: "grounding", emoji: "⚓", icon: Anchor, title: "Grounding 5-4-3-2-1", desc: "Exercício de enraizamento para crises de ansiedade", color: "bg-amber-50 border-amber-200 text-amber-800" },
+  { id: "meditation", emoji: "🕊️", icon: Headphones, title: "Meditação de Emergência", desc: "Meditação guiada de 3 minutos para crise", color: "bg-purple-50 border-purple-200 text-purple-800" },
+  { id: "messages", emoji: "💌", icon: Sparkles, title: "Mensagens Acolhedoras", desc: "Palavras gentis para este momento difícil", color: "bg-rose-50 border-rose-200 text-rose-800" },
+];
+
+function BreathingExercise({ onClose }) {
+  const PHASES = [
+    { label: "Inspire", duration: 4, color: "from-sky-400 to-sky-600" },
+    { label: "Segure", duration: 4, color: "from-violet-400 to-violet-600" },
+    { label: "Expire", duration: 4, color: "from-teal-400 to-teal-600" },
+  ];
+  const [phase, setPhase] = useState(0);
+  const [count, setCount] = useState(PHASES[0].duration);
+  const [running, setRunning] = useState(false);
+  const intervalRef = useRef(null);
+
+  useEffect(() => {
+    if (!running) { clearInterval(intervalRef.current); return; }
+    intervalRef.current = setInterval(() => {
+      setCount((prev) => {
+        if (prev <= 1) {
+          setPhase((p) => { const next = (p + 1) % 3; setCount(PHASES[next].duration); return next; });
+          return PHASES[phase].duration;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(intervalRef.current);
+  }, [running, phase]);
+
+  const current = PHASES[phase];
+  const progress = ((PHASES[phase].duration - count) / PHASES[phase].duration) * 100;
+
+  return (
+    <div className="text-center space-y-6">
+      <div className="relative w-40 h-40 mx-auto">
+        <svg className="w-full h-full -rotate-90" viewBox="0 0 160 160">
+          <circle cx="80" cy="80" r="70" fill="none" stroke="#e2e8f0" strokeWidth="10" />
+          <circle cx="80" cy="80" r="70" fill="none" stroke="#38bdf8" strokeWidth="10"
+            strokeDasharray={`${2 * Math.PI * 70}`}
+            strokeDashoffset={`${2 * Math.PI * 70 * (1 - progress / 100)}`}
+            className="transition-all duration-1000" />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <p className="text-4xl font-black text-sky-600">{count}</p>
+          <p className="text-sm font-semibold text-slate-600">{current.label}</p>
+        </div>
+      </div>
+      <p className="text-sm text-muted-foreground">Técnica 4-4-4: inspire, segure e expire por 4 segundos cada</p>
+      <div className="flex gap-3 justify-center">
+        <Button onClick={() => setRunning(!running)} className="rounded-xl gap-2">
+          {running ? <><Pause className="w-4 h-4" /> Pausar</> : <><Play className="w-4 h-4" /> {count === PHASES[0].duration && phase === 0 ? "Iniciar" : "Continuar"}</>}
+        </Button>
+        <Button variant="outline" onClick={onClose} className="rounded-xl"><X className="w-4 h-4" /></Button>
+      </div>
+    </div>
+  );
+}
+
+function GroundingExercise({ onClose }) {
+  const steps = [
+    { count: 5, sense: "coisas que você pode VER", emoji: "👁️", color: "text-sky-600" },
+    { count: 4, sense: "coisas que você pode TOCAR", emoji: "✋", color: "text-green-600" },
+    { count: 3, sense: "coisas que você pode OUVIR", emoji: "👂", color: "text-amber-600" },
+    { count: 2, sense: "coisas que você pode CHEIRAR", emoji: "👃", color: "text-purple-600" },
+    { count: 1, sense: "coisa que você pode PROVAR", emoji: "👅", color: "text-rose-600" },
+  ];
+  const [step, setStep] = useState(0);
+
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-muted-foreground">Observe ao redor e identifique…</p>
+      <div className="space-y-3">
+        {steps.map((s, i) => (
+          <button key={i} onClick={() => setStep(i)}
+            className={`w-full flex items-center gap-4 p-4 rounded-2xl border-2 text-left transition-all ${step === i ? "border-primary bg-primary/5" : i < step ? "border-green-300 bg-green-50 opacity-60" : "border-border bg-card"}`}>
+            <span className="text-2xl">{s.emoji}</span>
+            <div>
+              <p className={`font-bold text-lg ${s.color}`}>{s.count}</p>
+              <p className="text-sm">{s.sense}</p>
+            </div>
+            {i < step && <span className="ml-auto text-green-500 font-bold">✓</span>}
+          </button>
+        ))}
+      </div>
+      {step >= steps.length - 1 && (
+        <div className="p-4 rounded-2xl bg-green-50 border border-green-200 text-center">
+          <p className="text-green-800 font-semibold">🌟 Muito bem! Você está presente e seguro.</p>
+        </div>
+      )}
+      <div className="flex gap-2">
+        {step < steps.length - 1 && (
+          <Button className="flex-1 rounded-xl" onClick={() => setStep(s => Math.min(s + 1, steps.length - 1))}>Próximo</Button>
+        )}
+        <Button variant="outline" onClick={onClose} className="rounded-xl flex-1">Fechar</Button>
+      </div>
+    </div>
+  );
+}
+
+const AFFIRMATIONS = [
+ 

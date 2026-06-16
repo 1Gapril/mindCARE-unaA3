@@ -1,0 +1,30 @@
+{
+  "name": "WeeklyReflection",
+  "type": "object",
+  "properties": {
+    "happy_about": {
+      "type": "string",
+      "description": "What made me happy this week"
+    },
+    "worried_about": {
+      "type": "string",
+      "description": "What worried me"
+    },
+    "improve_habit": {
+      "type": "string",
+      "description": "Habit to improve"
+    },
+    "week_reference": {
+      "type": "string",
+      "description": "Week reference like 2025-W01"
+    },
+    "xp_earned": {
+      "type": "number",
+      "default": 40,
+      "description": "XP earned for this reflection"
+    }
+  },
+  "required": [
+    "week_reference"
+  ]
+}

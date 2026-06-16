@@ -1,0 +1,49 @@
+{
+  "name": "Mission",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Mission title"
+    },
+    "description": {
+      "type": "string",
+      "description": "Mission description"
+    },
+    "xp": {
+      "type": "number",
+      "description": "XP reward"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "daily",
+        "weekly",
+        "special"
+      ],
+      "description": "Mission type"
+    },
+    "icon": {
+      "type": "string",
+      "description": "Emoji icon"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "mindfulness",
+        "physical",
+        "social",
+        "sleep",
+        "hydration",
+        "creativity",
+        "gratitude"
+      ],
+      "description": "Mission category"
+    }
+  },
+  "required": [
+    "title",
+    "xp",
+    "type"
+  ]
+}
